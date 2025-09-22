@@ -1,65 +1,57 @@
 <?php
+// Incluir el archivo de conexión a la base de datos
+require_once 'db_connection.php';
+
+// Establecer la cabecera para la respuesta JSON
 header('Content-Type: application/json');
 
-// Conexión a la BD
-$mysqli = new mysqli("localhost", "root", "", "hh");
-if ($mysqli->connect_errno) {
-    echo json_encode(["status"=>"error","message"=>"Error DB"]);
-    exit;
-}
-
-// Recibir datos del POST
-$id       = $_POST['id'] ?? '';
-$estado   = $_POST['estado'] ?? null;
+// Obtener los datos del POST
+$id = $_POST['id'] ?? '';
+$estado = $_POST['estado'] ?? null;
 $asignado = $_POST['asignado'] ?? null;
 
-if (!$id) {
-    echo json_encode(["status"=>"error","message"=>"Falta ID"]);
+// Validar que el ID no esté vacío
+if (empty($id)) {
+    echo json_encode(["status" => "error", "message" => "Ticket ID is required"]);
     exit;
 }
 
-// Preparar campos a actualizar
-$fields = [];
+// Construir la consulta dinámicamente
+$query = "UPDATE tickets SET ";
 $params = [];
-$types  = '';
+$types = "";
 
 if ($estado !== null) {
-    $fields[] = "estado=?";
+    $query .= "estado = ?, ";
     $params[] = $estado;
-    $types .= 's';
+    $types .= "s";
 }
 
 if ($asignado !== null) {
-    $fields[] = "asignado=?";
+    $query .= "asignado = ?, ";
     $params[] = $asignado;
-    $types .= 's';
+    $types .= "s";
 }
 
-if (empty($fields)) {
-    echo json_encode(["status"=>"error","message"=>"Nada que actualizar"]);
-    exit;
-}
+// Quitar la coma y el espacio extra al final
+$query = rtrim($query, ', ');
 
-// Agregar ID al final
+// Añadir la condición WHERE
+$query .= " WHERE id = ?";
 $params[] = $id;
-$types .= 'i';
+$types .= "i";
 
-// Consulta final (ahora apunta a tickets)
-$sql = "UPDATE tickets SET " . implode(", ", $fields) . ", actualizado=NOW() WHERE id=?";
-$stmt = $mysqli->prepare($sql);
-
-if (!$stmt) {
-    echo json_encode(["status"=>"error","message"=>"Error preparando consulta: " . $mysqli->error]);
-    exit;
-}
-
-// Vincular parámetros y ejecutar
+// Preparar y ejecutar la consulta
+$stmt = $conn->prepare($query);
 $stmt->bind_param($types, ...$params);
+
 if ($stmt->execute()) {
-    echo json_encode(["status"=>"ok","message"=>"Ticket actualizado"]);
+    echo json_encode(["status" => "ok", "message" => "Ticket updated successfully"]);
 } else {
-    echo json_encode(["status"=>"error","message"=>"No se pudo actualizar: " . $stmt->error]);
+    echo json_encode(["status" => "error", "message" => "Failed to update ticket"]);
 }
 
-
-
+// Cerrar el statement y la conexión
+$stmt->close();
+$conn->close();
+?>

@@ -1,33 +1,32 @@
 <?php
+// Incluir el archivo de conexión a la base de datos
+require_once 'db_connection.php';
+
+// Establecer la cabecera para la respuesta JSON
 header('Content-Type: application/json');
 
-$mysqli = new mysqli("localhost", "root", "", "hh");
-if ($mysqli->connect_errno) {
-    echo json_encode(['status'=>'error','message'=>'Error DB']);
+// Obtener los datos del POST
+$id = $_POST['id'] ?? '';
+$estado = $_POST['estado'] ?? '';
+
+// Validar que los campos no estén vacíos
+if (empty($id) || empty($estado)) {
+    echo json_encode(["status" => "error", "message" => "ID and estado are required"]);
     exit;
 }
 
-$id = $_POST['id'] ?? null;
-$estado = $_POST['estado'] ?? null;
-$asignado = $_POST['asignado'] ?? null;
+// Preparar la consulta para actualizar el estado de la solicitud
+$stmt = $conn->prepare("UPDATE solicitudes SET estado = ? WHERE id = ?");
+$stmt->bind_param("si", $estado, $id);
 
-if(!$id){
-    echo json_encode(['status'=>'error','message'=>'Falta ID']);
-    exit;
+// Ejecutar la consulta y verificar si fue exitosa
+if ($stmt->execute()) {
+    echo json_encode(["status" => "ok", "message" => "Request updated successfully"]);
+} else {
+    echo json_encode(["status" => "error", "message" => "Failed to update request"]);
 }
 
-// Actualizar estado si viene
-if($estado !== null){
-    $stmt = $mysqli->prepare("UPDATE solicitudes SET estado=?, actualizado=NOW() WHERE id=?");
-    $stmt->bind_param('si', $estado, $id);
-    $stmt->execute();
-}
-
-// Actualizar asignado si viene
-if($asignado !== null){
-    $stmt = $mysqli->prepare("UPDATE solicitudes SET asignado=?, actualizado=NOW() WHERE id=?");
-    $stmt->bind_param('si', $asignado, $id);
-    $stmt->execute();
-}
-
-echo json_encode(['status'=>'ok']);
+// Cerrar el statement y la conexión
+$stmt->close();
+$conn->close();
+?>

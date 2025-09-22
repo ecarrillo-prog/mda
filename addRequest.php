@@ -1,37 +1,34 @@
 <?php
+// Incluir el archivo de conexión a la base de datos
+require_once 'db_connection.php';
+
+// Establecer la cabecera para la respuesta JSON
 header('Content-Type: application/json');
 
-$mysqli = new mysqli("localhost", "root", "", "hh");
-if ($mysqli->connect_errno) {
-    echo json_encode(["status"=>"error","message"=>"Error DB"]);
-    exit;
-}
-
-$titulo      = $_POST['titulo'] ?? '';
+// Obtener los datos del formulario
+$titulo = $_POST['titulo'] ?? '';
 $descripcion = $_POST['descripcion'] ?? '';
-$profesor    = $_POST['profesor'] ?? '';  // 👈 CORREGIDO
-$prioridad   = $_POST['prioridad'] ?? ''; // 👈 también agrega la prioridad
+$prioridad = $_POST['prioridad'] ?? '';
+$profesor = $_POST['profesor'] ?? '';
 
-if (!$titulo || !$descripcion || !$profesor || !$prioridad) {
-    echo json_encode(["status"=>"error","message"=>"Faltan datos"]);
+// Validar que los campos no estén vacíos
+if (empty($titulo) || empty($descripcion) || empty($prioridad) || empty($profesor)) {
+    echo json_encode(["status" => "error", "message" => "All fields are required"]);
     exit;
 }
 
-$stmt = $mysqli->prepare("INSERT INTO solicitudes (titulo, descripcion, profesor, prioridad, actualizado) VALUES (?, ?, ?, ?, NOW())");
-$stmt->bind_param("ssss", $titulo, $descripcion, $profesor, $prioridad);
+// Preparar la consulta para insertar una nueva solicitud
+$stmt = $conn->prepare("INSERT INTO solicitudes (titulo, descripcion, prioridad, profesor) VALUES (?, ?, ?, ?)");
+$stmt->bind_param("ssss", $titulo, $descripcion, $prioridad, $profesor);
 
+// Ejecutar la consulta y verificar si fue exitosa
 if ($stmt->execute()) {
-    echo json_encode(["status"=>"ok","message"=>"Solicitud creada"]);
+    echo json_encode(["status" => "ok", "message" => "Request created successfully"]);
 } else {
-    echo json_encode(["status"=>"error","message"=>"No se pudo crear solicitud: ".$stmt->error]);
+    echo json_encode(["status" => "error", "message" => "Failed to create request"]);
 }
 
-
-// addRequest.php
-$profesor = $_POST['profesor']; // viene del input hidden: profSolicitante
-$titulo = $_POST['titulo'];
-$descripcion = $_POST['descripcion'];
-$prioridad = $_POST['prioridad'];
-
-$mysqli->query("INSERT INTO solicitudes (titulo, descripcion, prioridad, profesor) 
-                VALUES ('$titulo', '$descripcion', '$prioridad', '$profesor')");
+// Cerrar el statement y la conexión
+$stmt->close();
+$conn->close();
+?>

@@ -1,34 +1,24 @@
 <?php
+// Incluir el archivo de conexión a la base de datos
+require_once 'db_connection.php';
+
+// Establecer la cabecera para la respuesta JSON
 header('Content-Type: application/json');
 
-$mysqli = new mysqli("localhost", "root", "", "hh");
-if ($mysqli->connect_errno) {
-    echo json_encode([]);
-    exit;
-}
+// Consulta para obtener todos los tickets
+$result = $conn->query("SELECT * FROM tickets ORDER BY id DESC");
 
-$result = $mysqli->query("SELECT id, titulo, descripcion, profesor, categoria, prioridad, 
-                                 IFNULL(estado,'Pendiente') as estado,
-                                 IFNULL(asignado,'—') as asignado,
-                                 IFNULL(actualizado,NOW()) as actualizado
-                          FROM tickets
-                          ORDER BY id DESC");
-
+// Array para almacenar los tickets
 $tickets = [];
+
+// Iterar sobre los resultados y añadirlos al array
 while ($row = $result->fetch_assoc()) {
-    $tickets[] = [
-        "id"         => $row["id"],
-        "titulo"     => $row["titulo"],
-        "desc"       => $row["descripcion"],
-        "profesor"   => $row["profesor"],
-        "categoria"  => $row["categoria"],
-        "prioridad"  => $row["prioridad"],
-        "estado"     => $row["estado"],
-        "asignado"   => $row["asignado"],
-        "actualizado"=> $row["actualizado"],
-    ];
+    $tickets[] = $row;
 }
 
+// Devolver los tickets en formato JSON
 echo json_encode($tickets);
-?>
 
+// Cerrar la conexión
+$conn->close();
+?>
