@@ -1,0 +1,32 @@
+USE hh;
+
+CREATE TABLE usuarios (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  email VARCHAR(100) UNIQUE,
+  pass VARCHAR(100),
+  nombre VARCHAR(100),
+  rol ENUM('admin','soporte','profesor')
+);
+
+CREATE TABLE tickets (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  titulo VARCHAR(255),
+  descripcion TEXT,
+  profesor VARCHAR(100),
+  categoria VARCHAR(50),
+  prioridad ENUM('Baja','Media','Alta','Urgente'),
+  estado ENUM('Pendiente','En proceso','Resuelto','Cerrado') DEFAULT 'Pendiente',
+  asignado VARCHAR(100) DEFAULT '-',
+  actualizado DATETIME DEFAULT CURRENT_TIMESTAMP
+);
+
+-- Nueva tabla de solicitudes
+CREATE TABLE solicitudes (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  titulo VARCHAR(255) NOT NULL,
+  descripcion TEXT NOT NULL,
+  profesor VARCHAR(100) NOT NULL,
+  prioridad ENUM('Baja','Media','Alta') DEFAULT 'Baja',
+  estado ENUM('Pendiente','En proceso','Resuelto','Cerrado') DEFAULT 'Pendiente',
+  actualizado DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+);
